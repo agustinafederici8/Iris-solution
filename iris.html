@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Iris · Triaje inteligente de mails — Prototipo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1b2420; --ink-soft:#5d6b62; --line:#e6e3d8;
+    --bg:#fdfbf5; --bg-soft:#f5f1e6; --card:#ffffff;
+    --emerald:#0e7c66; --teal:#1f9d8f; --amber:#e0992b; --coral:#e2674a;
+    --grad:linear-gradient(120deg,#0e7c66 0%,#0d8a7d 55%,#1f9d8f 100%);
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
+  .app{max-width:1200px;margin:0 auto;padding:22px 24px 60px}
+
+  /* TOPBAR */
+  .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;flex-wrap:wrap;gap:12px}
+  .logo{display:flex;align-items:center;gap:12px}
+  .logo .mark{width:42px;height:42px;border-radius:13px;background:var(--grad);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 22px rgba(14,124,102,.28)}
+  .logo .mark svg{width:24px;height:24px;color:#fff}
+  .logo .name{font-size:1.5rem;font-weight:800;letter-spacing:-.02em}
+  .logo .name span{background:var(--grad);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+  .logo .tag{font-size:.78rem;color:var(--ink-soft);font-weight:500}
+  .badge{font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--emerald);background:#e7f2ee;border:1px solid #cfe6df;border-radius:999px;padding:7px 13px}
+
+  /* STATS */
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:22px 0}
+  @media(max-width:760px){.stats{grid-template-columns:repeat(2,1fr)}}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:16px 18px}
+  .stat .v{font-size:1.7rem;font-weight:800;letter-spacing:-.02em}
+  .stat .l{font-size:.8rem;color:var(--ink-soft);margin-top:2px}
+  .stat.accent .v{background:var(--grad);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+
+  /* PROCESS BAR */
+  .pbar{display:flex;align-items:center;justify-content:space-between;gap:14px;background:linear-gradient(120deg,#eafaf4,#f3f9f0);border:1px solid #cfe6df;border-radius:16px;padding:16px 20px;margin-bottom:18px;flex-wrap:wrap}
+  .pbar p{font-size:.95rem;color:var(--ink)}
+  .pbar p b{color:var(--emerald)}
+  .btn{cursor:pointer;border:none;font-family:inherit;font-weight:700;font-size:.92rem;padding:12px 20px;border-radius:11px;transition:transform .2s,box-shadow .2s,opacity .2s;display:inline-flex;align-items:center;gap:9px}
+  .btn-primary{background:var(--grad);color:#fff;box-shadow:0 10px 24px rgba(14,124,102,.26)}
+  .btn-primary:hover{transform:translateY(-2px);box-shadow:0 14px 30px rgba(14,124,102,.34)}
+  .btn-primary:disabled{opacity:.55;cursor:default;transform:none;box-shadow:none}
+  .btn .spin{width:16px;height:16px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite;display:none}
+  @keyframes sp{to{transform:rotate(360deg)}}
+
+  /* LAYOUT */
+  .grid{display:grid;grid-template-columns:1.05fr 1.25fr;gap:18px}
+  @media(max-width:880px){.grid{grid-template-columns:1fr}}
+
+  /* INBOX */
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+  .panel-h{padding:15px 20px;border-bottom:1px solid var(--line);font-weight:700;font-size:.95rem;display:flex;align-items:center;justify-content:space-between}
+  .panel-h .count{font-size:.78rem;color:var(--ink-soft);font-weight:500}
+  .mail{padding:16px 20px;border-bottom:1px solid var(--line);cursor:pointer;transition:background .15s}
+  .mail:last-child{border-bottom:none}
+  .mail:hover{background:var(--bg-soft)}
+  .mail.active{background:#eef6f2;box-shadow:inset 3px 0 0 var(--emerald)}
+  .mail-top{display:flex;align-items:center;gap:11px;margin-bottom:5px}
+  .ava{width:34px;height:34px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:.82rem;font-weight:700;color:#fff}
+  .mail-from{font-weight:700;font-size:.92rem;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mail-time{font-size:.74rem;color:var(--ink-soft);flex-shrink:0}
+  .mail-subj{font-size:.9rem;font-weight:600;margin-bottom:2px}
+  .mail-snip{font-size:.83rem;color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mail-tags{display:flex;gap:7px;margin-top:10px;flex-wrap:wrap;min-height:0}
+  .tag{font-size:.72rem;font-weight:700;padding:4px 10px;border-radius:999px;opacity:0;transform:translateY(4px);transition:opacity .4s,transform .4s}
+  .tag.show{opacity:1;transform:none}
+  .tag-tipo{background:#e7f2ee;color:var(--emerald);border:1px solid #cfe6df}
+  .tag-alta{background:#fbeae6;color:#c0492f;border:1px solid #f1cdc4}
+  .tag-media{background:#fbf1de;color:#b07d18;border:1px solid #f0ddb4}
+  .tag-baja{background:#e9f3ee;color:#1f7d5e;border:1px solid #cfe6df}
+  .tag-team{background:#eef0ff;color:#4a4f9e;border:1px solid #d9ddf7}
+  .pending{font-size:.74rem;color:#a99;font-style:italic;margin-top:10px}
+
+  /* DETAIL */
+  .detail-empty{padding:60px 30px;text-align:center;color:var(--ink-soft)}
+  .detail-empty svg{width:54px;height:54px;color:#cfe6df;margin-bottom:14px}
+  .dh{padding:20px;border-bottom:1px solid var(--line)}
+  .dh .dsubj{font-size:1.15rem;font-weight:800;letter-spacing:-.01em;margin-bottom:8px}
+  .dh .dfrom{display:flex;align-items:center;gap:10px;font-size:.88rem;color:var(--ink-soft)}
+  .dbody{padding:20px;font-size:.93rem;line-height:1.7;color:#3a423d;border-bottom:1px solid var(--line);white-space:pre-line}
+  .iris-card{margin:20px;border:1px solid #cfe6df;border-radius:16px;overflow:hidden;background:linear-gradient(180deg,#f6fcf9,#fff)}
+  .iris-h{display:flex;align-items:center;gap:9px;padding:13px 18px;border-bottom:1px solid #e0efe9;font-weight:800;font-size:.9rem;color:var(--emerald)}
+  .iris-h svg{width:18px;height:18px}
+  .iris-row{display:flex;gap:14px;padding:14px 18px;border-bottom:1px solid #eef4f1}
+  .iris-row .k{font-size:.78rem;color:var(--ink-soft);width:120px;flex-shrink:0;font-weight:600;padding-top:2px}
+  .iris-row .vv{font-size:.9rem;font-weight:600;display:flex;flex-wrap:wrap;gap:7px}
+  .crm{margin:14px 18px;padding:13px 15px;background:#fff;border:1px dashed #cfe6df;border-radius:12px;font-size:.84rem}
+  .crm .crm-h{font-size:.72rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:6px;display:flex;align-items:center;gap:7px}
+  .crm b{color:var(--ink)}
+  .draft{margin:0 18px 18px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:15px}
+  .draft .dl{font-size:.74rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:8px}
+  .draft .dt{font-size:.9rem;line-height:1.65;color:#3a423d;white-space:pre-line}
+  .draft-actions{display:flex;gap:9px;margin-top:14px;flex-wrap:wrap}
+  .btn-sm{font-size:.84rem;padding:9px 15px;border-radius:9px;cursor:pointer;font-weight:600;font-family:inherit;border:1px solid var(--line);background:#fff;color:var(--ink);transition:transform .15s,border-color .15s}
+  .btn-sm:hover{transform:translateY(-1px);border-color:#9fd0c2}
+  .btn-sm.go{background:var(--grad);color:#fff;border:none}
+  .processing{padding:50px 30px;text-align:center;color:var(--emerald)}
+  .processing .spin2{width:30px;height:30px;border:3px solid #d6ece5;border-top-color:var(--emerald);border-radius:50%;animation:sp .7s linear infinite;margin:0 auto 14px}
+
+  .foot{margin-top:26px;text-align:center;font-size:.78rem;color:var(--ink-soft)}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <a href="index.html" style="display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:#5d6b62;font-size:.85rem;font-weight:600;margin-bottom:14px">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px"><path d="M15 18l-6-6 6-6"/></svg>
+    Volver al portfolio
+  </a>
+
+  <div class="top">
+    <div class="logo">
+      <div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg></div>
+      <div>
+        <div class="name">Iris<span>.</span></div>
+        <div class="tag">Triaje inteligente de mails</div>
+      </div>
+    </div>
+    <div class="badge">Demo interna · Wollen Labs</div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="v" id="stTotal">6</div><div class="l">mails nuevos hoy</div></div>
+    <div class="stat accent"><div class="v" id="stClass">0</div><div class="l">clasificados por Iris</div></div>
+    <div class="stat"><div class="v" id="stTime">0 min</div><div class="l">tiempo de triaje ahorrado</div></div>
+    <div class="stat"><div class="v" id="stSla">1</div><div class="l">en riesgo de SLA</div></div>
+  </div>
+
+  <div class="pbar">
+    <p id="pbarText">Hay <b>6 mails sin procesar</b> en la bandeja compartida. Iris puede clasificarlos, rutearlos y proponer respuestas.</p>
+    <button class="btn btn-primary" id="processBtn" onclick="processInbox()">
+      <span class="spin" id="btnSpin"></span>
+      <span id="btnLabel">✨ Procesar bandeja con Iris</span>
+    </button>
+  </div>
+
+  <div class="grid">
+    <div class="panel">
+      <div class="panel-h">Bandeja compartida <span class="count" id="inboxCount">6 conversaciones</span></div>
+      <div id="mailList"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-h">Detalle <span class="count">Análisis de Iris</span></div>
+      <div id="detail">
+        <div class="detail-empty">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 8l9 6 9-6"/></svg>
+          <div>Elegí un mail de la bandeja para ver cómo lo analiza Iris.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">Prototipo conceptual · Los mails son ejemplos. La IA está simulada para mostrar el flujo del producto.</div>
+</div>
+
+<script>
+const COLORS = ['#0e7c66','#1f9d8f','#e0992b','#e2674a','#4a4f9e','#0d8a7d'];
+const emails = [
+  {
+    id:1, from:'Martín Rossi', org:'GreenVolt Capital', time:'09:12',
+    subj:'Solicitud de cotización — estudios para parque solar de 80 MW',
+    snip:'Estamos desarrollando un PV de 80 MW en San Juan y necesitamos el paquete de estudios para acceso a la red...',
+    body:'Hola, buen día.\n\nEn GreenVolt estamos desarrollando un parque solar de 80 MW en San Juan y necesitamos avanzar con el paquete de estudios eléctricos para la solicitud de acceso a la red ante CAMMESA.\n\n¿Podrían pasarnos una cotización de cortocircuito, calidad de energía y estabilidad transitoria? El banco nos pide los informes para fin del trimestre.\n\nGracias,\nMartín Rossi · Project Finance',
+    tipo:'Cotización / RFP', prio:'Alta', team:'Comercial + Técnica',
+    crm:'GreenVolt Capital · Cuenta activa · 2 proyectos previos · Owner: Soledad R.',
+    draft:'Hola Martín,\n\nGracias por escribirnos. Tomamos la consulta para el parque solar de 80 MW en San Juan.\n\nEsta semana te acercamos una cotización con el paquete completo (cortocircuito, calidad de energía y estabilidad transitoria) y los plazos por etapa para que llegues con los tiempos del banco.\n\nQuedo en contacto,\nEquipo Comercial'
+  },
+  {
+    id:2, from:'Laura Méndez', org:'Distribuidora Cuyana', time:'09:47',
+    subj:'Consulta de requisitos CAMMESA para ampliación de ET',
+    snip:'Necesitamos saber qué estudios exige CAMMESA para la ampliación de una estación transformadora...',
+    body:'Buenos días,\n\nEstamos planificando la ampliación de una estación transformadora y queríamos consultar qué estudios exige hoy CAMMESA para la solicitud, y si ustedes los realizan de forma integral.\n\nSaludos,\nLaura Méndez · Ingeniería',
+    tipo:'Regulatoria', prio:'Media', team:'Regulatoria',
+    crm:'Distribuidora Cuyana · Cuenta activa · Última interacción: 3 meses',
+    draft:'Hola Laura,\n\nGracias por tu consulta. Para la ampliación de una ET, CAMMESA solicita estudios de cortocircuito, coordinación de protecciones y, según el caso, calidad de energía.\n\nNosotros lo cubrimos de forma integral. Te preparo un resumen de alcance y te lo envío hoy mismo.\n\nSaludos,\nEquipo Regulatorio'
+  },
+  {
+    id:3, from:'J. Carter (HQ)', org:'Casa Matriz · EE.UU.', time:'10:05',
+    subj:'Q2 delivery status — Argentina office',
+    snip:'Hi team, can you share the updated delivery status for the Argentina projects ahead of the Q2 review?',
+    body:'Hi team,\n\nAhead of the Q2 business review, could you share the updated delivery status for the Argentina projects, including any at-risk items and the email response metrics?\n\nThanks,\nJ. Carter · Operations',
+    tipo:'Interno / Reporte', prio:'Alta', team:'Dirección / PMO',
+    crm:'Casa Matriz (EE.UU.) · Stakeholder interno · Reporte trimestral',
+    draft:'Hi J.,\n\nThanks for the heads-up. We will share the updated Q2 delivery status by end of day, including at-risk items and the latest email response metrics from the dashboard.\n\nBest,\nPMO Argentina'
+  },
+  {
+    id:4, from:'Pablo Sánchez', org:'Industrias del Norte', time:'11:20',
+    subj:'Re: Estudio de coordinación de protecciones — ¿avances?',
+    snip:'Hola, quería saber cómo viene el estudio que arrancamos el mes pasado, necesitamos una fecha estimada...',
+    body:'Hola,\n\nQuería saber cómo viene el estudio de coordinación de protecciones que arrancamos el mes pasado. Necesitamos una fecha estimada de entrega para coordinar la parada de planta.\n\nGracias,\nPablo Sánchez · Mantenimiento',
+    tipo:'Seguimiento de proyecto', prio:'Media', team:'Técnica',
+    crm:'Industrias del Norte · Proyecto en curso (#EP-241) · Owner: equipo Técnica',
+    draft:'Hola Pablo,\n\nGracias por el seguimiento. El estudio de coordinación de protecciones (proyecto #EP-241) está en etapa de simulación; estimamos entregar el informe en 10 días hábiles.\n\nApenas tengamos la fecha firme te la confirmamos para que coordines la parada.\n\nSaludos,\nEquipo Técnico'
+  },
+  {
+    id:5, from:'Sofía Aguirre', org:'Eol Patagonia', time:'12:03',
+    subj:'Reclamo: demora en la entrega del informe de calidad de energía',
+    snip:'Estamos a la espera del informe hace dos semanas más de lo acordado y el inversor lo está pidiendo...',
+    body:'Buenas,\n\nEstamos esperando el informe de calidad de energía hace dos semanas más de lo acordado. El inversor nos lo está pidiendo y nos está generando un problema serio.\n\nNecesitamos una respuesta hoy.\n\nSofía Aguirre · Dirección de Proyecto',
+    tipo:'Reclamo', prio:'Urgente', team:'Operaciones + Dirección',
+    crm:'Eol Patagonia · Cuenta clave · SLA en riesgo · Owner: Dirección',
+    draft:'Hola Sofía,\n\nGracias por avisarnos y lamentamos la demora. Lo estamos escalando ahora mismo internamente.\n\nHoy te confirmamos una fecha firme de entrega y, mientras tanto, te compartimos un avance preliminar para que puedas responderle al inversor.\n\nQuedamos a disposición,\nDirección de Operaciones'
+  },
+  {
+    id:6, from:'Nuevo contacto', org:'Formulario web', time:'12:38',
+    subj:'Consulta general de servicios',
+    snip:'Hola, vi su web y quería saber si trabajan con proyectos mineros y qué tipo de estudios ofrecen...',
+    body:'Hola,\n\nVi su web y quería saber si trabajan con proyectos del sector minero y qué tipo de estudios eléctricos ofrecen. Estamos evaluando proveedores para un proyecto nuevo.\n\nGracias,\nContacto vía formulario',
+    tipo:'Comercial nuevo', prio:'Baja', team:'Comercial',
+    crm:'Sin cuenta en Salesforce · Lead nuevo · Crear oportunidad',
+    draft:'¡Hola! Gracias por tu interés.\n\nSí, trabajamos con proyectos del sector minero. Ofrecemos estudios de cortocircuito, calidad de energía, coordinación de protecciones y mallas de puesta a tierra, entre otros.\n\n¿Te parece si coordinamos una breve llamada para entender tu proyecto? Te paso disponibilidad.\n\nSaludos,\nEquipo Comercial'
+  }
+];
+
+let processed = false;
+let selected = null;
+
+function prioClass(p){ if(p==='Alta'||p==='Urgente') return 'tag-alta'; if(p==='Media') return 'tag-media'; return 'tag-baja'; }
+
+function renderList(){
+  const el = document.getElementById('mailList');
+  el.innerHTML = emails.map((m,i)=>`
+    <div class="mail ${selected===m.id?'active':''}" onclick="selectMail(${m.id})">
+      <div class="mail-top">
+        <div class="ava" style="background:${COLORS[i%COLORS.length]}">${m.from.split(' ').map(w=>w[0]).slice(0,2).join('')}</div>
+        <div class="mail-from">${m.from} · <span style="color:var(--ink-soft);font-weight:500">${m.org}</span></div>
+        <div class="mail-time">${m.time}</div>
+      </div>
+      <div class="mail-subj">${m.subj}</div>
+      <div class="mail-snip">${m.snip}</div>
+      <div class="mail-tags" id="tags-${m.id}">
+        ${ m.shown ? `
+          <span class="tag tag-tipo show">${m.tipo}</span>
+          <span class="tag ${prioClass(m.prio)} show">${m.prio}</span>
+          <span class="tag tag-team show">→ ${m.team}</span>
+        ` : `<span class="pending">Sin procesar</span>`}
+      </div>
+    </div>
+  `).join('');
+}
+
+function selectMail(id){
+  selected = id;
+  renderList();
+  const m = emails.find(e=>e.id===id);
+  const d = document.getElementById('detail');
+  if(!m.shown){
+    d.innerHTML = `
+      <div class="dh"><div class="dsubj">${m.subj}</div>
+        <div class="dfrom"><span class="ava" style="width:26px;height:26px;font-size:.7rem;background:var(--emerald)">${m.from.split(' ').map(w=>w[0]).slice(0,2).join('')}</span>${m.from} · ${m.org}</div></div>
+      <div class="dbody">${m.body}</div>
+      <div style="padding:20px;text-align:center">
+        <button class="btn btn-primary" onclick="processOne(${m.id})">✨ Analizar con Iris</button>
+      </div>`;
+    return;
+  }
+  renderDetail(m);
+}
+
+function renderDetail(m){
+  const d = document.getElementById('detail');
+  d.innerHTML = `
+    <div class="dh"><div class="dsubj">${m.subj}</div>
+      <div class="dfrom"><span class="ava" style="width:26px;height:26px;font-size:.7rem;background:var(--emerald)">${m.from.split(' ').map(w=>w[0]).slice(0,2).join('')}</span>${m.from} · ${m.org}</div></div>
+    <div class="dbody">${m.body}</div>
+    <div class="iris-card">
+      <div class="iris-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2"/></svg> Análisis de Iris</div>
+      <div class="iris-row"><div class="k">Tipo</div><div class="vv"><span class="tag tag-tipo show">${m.tipo}</span></div></div>
+      <div class="iris-row"><div class="k">Prioridad</div><div class="vv"><span class="tag ${prioClass(m.prio)} show">${m.prio}</span></div></div>
+      <div class="iris-row"><div class="k">Equipo sugerido</div><div class="vv"><span class="tag tag-team show">${m.team}</span></div></div>
+      <div class="crm">
+        <div class="crm-h"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 12l9 4 9-4"/></svg> Contexto desde Salesforce</div>
+        ${m.crm}
+      </div>
+      <div class="draft">
+        <div class="dl">Borrador sugerido</div>
+        <div class="dt">${m.draft}</div>
+        <div class="draft-actions">
+          <button class="btn-sm go">Aprobar y enviar</button>
+          <button class="btn-sm">Editar</button>
+          <button class="btn-sm">Reasignar</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+function updateStats(){
+  const n = emails.filter(e=>e.shown).length;
+  document.getElementById('stClass').textContent = n;
+  document.getElementById('stTime').textContent = (n*7) + ' min';
+}
+
+function processOne(id){
+  const m = emails.find(e=>e.id===id);
+  const d = document.getElementById('detail');
+  d.innerHTML = `<div class="processing"><div class="spin2"></div>Iris está leyendo y clasificando el mail...</div>`;
+  setTimeout(()=>{ m.shown = true; renderList(); renderDetail(m); updateStats(); checkAllDone(); }, 1100);
+}
+
+function processInbox(){
+  const btn = document.getElementById('processBtn');
+  document.getElementById('btnSpin').style.display='inline-block';
+  document.getElementById('btnLabel').textContent='Procesando...';
+  btn.disabled = true;
+  let i = 0;
+  const iv = setInterval(()=>{
+    if(i < emails.length){
+      emails[i].shown = true;
+      renderList();
+      if(selected===emails[i].id) renderDetail(emails[i]);
+      updateStats();
+      i++;
+    } else {
+      clearInterval(iv);
+      processed = true;
+      document.getElementById('btnSpin').style.display='none';
+      document.getElementById('btnLabel').textContent='✓ Bandeja procesada';
+      document.getElementById('pbarText').innerHTML = 'Iris clasificó y ruteó <b>los 6 mails</b>. Cada uno tiene tipo, prioridad, equipo sugerido y un borrador listo para revisar.';
+    }
+  }, 480);
+}
+
+function checkAllDone(){
+  if(emails.every(e=>e.shown)){
+    processed = true;
+    document.getElementById('btnSpin').style.display='none';
+    document.getElementById('btnLabel').textContent='✓ Bandeja procesada';
+    document.getElementById('processBtn').disabled = true;
+    document.getElementById('pbarText').innerHTML = 'Iris clasificó y ruteó <b>los 6 mails</b>. Cada uno tiene tipo, prioridad, equipo sugerido y un borrador listo para revisar.';
+  }
+}
+
+renderList();
+</script>
+</body>
+</html>
